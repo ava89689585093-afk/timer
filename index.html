@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timer {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.clock {
+  width: min(65vw, 220px, 42vh);
+  aspect-ratio: 1;
+  position: relative;
+  flex-shrink: 1;
+}
+
+svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.track, .progress {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.track {
+  stroke: #e8e8e8;
+}
+
+.progress {
+  stroke: #222;
+  stroke-linecap: round;
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.time {
+  font-size: clamp(30px, 9vw, 52px);
+  font-weight: 500;
+  letter-spacing: -2px;
+  font-variant-numeric: tabular-nums;
+  color: #222;
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+button {
+  border: none;
+  outline: none;
+  border-radius: 20px;
+  height: 36px;
+  padding: 0 13px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.choice, .reset {
+  background: #ededed;
+  color: #444;
+}
+
+.choice.active, .start {
+  background: #222;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+<div class="timer">
+
+  <div class="clock">
+    <svg viewBox="0 0 150 150">
+      <circle class="track" cx="75" cy="75" r="70"/>
+      <circle class="progress" cx="75" cy="75" r="70"/>
+    </svg>
+    <div class="center">
+      <div class="time">30:00</div>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button class="choice active" data-min="30">30 мин</button>
+    <button class="choice" data-min="60">60 мин</button>
+    <button class="start">Старт</button>
+    <button class="reset">Сброс</button>
+  </div>
+
+</div>
+
+<script>
+const time = document.querySelector('.time');
+const progress = document.querySelector('.progress');
+const start = document.querySelector('.start');
+const reset = document.querySelector('.reset');
+const choices = document.querySelectorAll('.choice');
+
+const circumference = 2 * Math.PI * 70;
+
+let duration = 1800;
+let remaining = duration;
+let running = false;
+let endTime = 0;
+let interval = null;
+
+progress.style.strokeDasharray = circumference;
+
+function render() {
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+
+  time.textContent =
+    String(m).padStart(2, '0') + ':' +
+    String(s).padStart(2, '0');
+
+  progress.style.strokeDashoffset =
+    circumference * (1 - remaining / duration);
+}
+
+function stop() {
+  clearInterval(interval);
+  interval = null;
+  running = false;
+  start.textContent = 'Старт';
+}
+
+function tick() {
+  remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+  render();
+
+  if (remaining === 0) {
+    stop();
+    start.textContent = 'Заново';
+  }
+}
+
+choices.forEach(button => {
+  button.addEventListener('click', () => {
+    if (running) return;
+
+    duration = Number(button.dataset.min) * 60;
+    remaining = duration;
+
+    choices.forEach(b =>
+      b.classList.toggle('active', b === button)
+    );
+
+    start.textContent = 'Старт';
+    render();
+  });
+});
+
+start.addEventListener('click', () => {
+  if (running) {
+    stop();
+    return;
+  }
+
+  if (remaining === 0) remaining = duration;
+
+  running = true;
+  endTime = Date.now() + remaining * 1000;
+  start.textContent = 'Стоп';
+
+  tick();
+  interval = setInterval(tick, 250);
+});
+
+reset.addEventListener('click', () => {
+  stop();
+  remaining = duration;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
